@@ -15,6 +15,7 @@
 | 第二代 | khcheng77/Moon-Shadow-2（不要動） |
 | 第一代 | khcheng77/Moon-shadow-（不要動） |
 | 參考專案 | khcheng77/Diagonal-Slash（架構與部署方式） |
+| 部署方式 | GitHub Actions（Settings → Pages → Source 必須是 GitHub Actions；若變回 Deploy from a branch，會和分支發布互搶，網站變白畫面） |
 
 ## 3. 故事（使用者定案，語音輸入整理）
 
