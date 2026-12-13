@@ -10,7 +10,7 @@ export class Menus {
       <section class="panel p-title">
         <h1>月影舞步 3</h1>
         <p class="sub">音樂之力</p>
-        <p>大草原地區試玩版（第 1 階段）。碰到發光物體拿到靈魂手槍，把追過來的粉絲意念打退。</p>
+        <p>五大地區試玩版（第 2 階段）。碰到發光物體拿到靈魂手槍，把追過來的粉絲意念打退。右上角的小地圖可以看到每個地區和發光物體。</p>
         <button class="big b-start">開始</button>
         <p class="keys">${keys}</p>
       </section>

@@ -6,7 +6,7 @@ const M = config.mobFrame;
 // 粉絲意念：追著玩家跑。碰到玩家會把玩家推開、自己往後彈，不會黏在身上。
 // 變異粉絲（喝了藥水）有綠光、比較硬、比較快。
 export class Fan {
-  constructor(game, tex, x, z, mutant) {
+  constructor(game, tex, x, z, mutant, mobs = { hp: 1, speed: 1 }) {
     const C = config.fan;
     const V = C.mutant;
     this.game = game;
@@ -16,8 +16,8 @@ export class Fan {
     game.scene.add(this.sprite.root);
     Object.assign(this, {
       x, z,
-      hp: mutant ? V.hp : C.hp,
-      speed: mutant ? V.speed : C.speed,
+      hp: Math.round((mutant ? V.hp : C.hp) * mobs.hp),
+      speed: (mutant ? V.speed : C.speed) * mobs.speed,
       face: -1, stun: 0, kbx: 0, kbz: 0,
       dying: 0, gone: false,
       phase: Math.random() * 6,

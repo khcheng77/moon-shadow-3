@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { config } from '../config.js';
 import { groundTexture } from '../utils/textures.js';
 import { Collision } from '../systems/Collision.js';
+import { BUILDERS } from './regionBuilders.js';
 
 const deg = Math.PI / 180;
 
@@ -13,7 +14,7 @@ export function regionCenter(region) {
 }
 
 // 固定種子亂數：每次進來地圖都一樣
-function rng(seed) {
+export function rng(seed) {
   let s = seed;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
@@ -23,22 +24,30 @@ export class World {
     this.scene = scene;
     this.col = new Collision();
     this.pickupSpots = [];
-    this.anim = []; // 每幀要更新的東西（風車等）
+    this.anim = []; // 每幀要更新的東西：(time, dt, game) => void
     this.centers = Object.fromEntries(config.regions.map((r) => [r.id, regionCenter(r)]));
+    const W = config.world;
+
+    // 可以走的範圍：五個地區圓＋中央外圈（地區彼此有重疊，可以直接走過去）
+    for (const r of config.regions) {
+      const c = this.centers[r.id];
+      this.col.bounds.push({ x: c.x, z: c.z, r: W.regionRadius });
+    }
+    this.col.bounds.push({ x: 0, z: 0, r: W.regionDist - W.regionRadius + 6 });
 
     this.buildGround();
-    for (const r of config.regions) {
-      if (!config.world.openRegions.includes(r.id)) continue;
+    this.buildCenter();
+    config.regions.forEach((r, i) => {
       const c = this.centers[r.id];
-      this.col.bounds.push({ x: c.x, z: c.z, r: config.world.regionRadius });
-      if (r.id === 'grass') this.buildGrass(r, c);
-    }
-    this.buildGate();
+      BUILDERS[r.id](this, r, c, rng(1000 + i * 7919));
+      this.scatterPickups(r, c, rng(5000 + i * 31));
+    });
+    this.buildHedges(rng(42));
   }
 
-  /** 位置屬於哪個地區（中央、某個地區，或 null＝地區之間的小路） */
+  /** 位置屬於哪個地區（中央、某個地區，或 null＝地區之間） */
   regionAt(x, z) {
-    if (Math.hypot(x, z) < config.world.centerRadius) return config.center;
+    if (Math.hypot(x, z) < config.world.centerRadius + 4) return config.center;
     let best = null, bd = Infinity;
     for (const r of config.regions) {
       const c = this.centers[r.id];
@@ -56,6 +65,43 @@ export class World {
     return { x: c.x, z: c.z + 22 };
   }
 
+  /** 在地區裡隨機找一個位置（margin 是離邊界的距離） */
+  randomIn(c, r, margin = 4) {
+    const a = r() * Math.PI * 2;
+    const d = Math.sqrt(r()) * (config.world.regionRadius - margin);
+    return { x: c.x + Math.cos(a) * d, z: c.z + Math.sin(a) * d };
+  }
+
+  /** 出生點與石板路要留空 */
+  reserved(x, z, rad) {
+    const sp = this.spawnPoint();
+    if (Math.hypot(x - sp.x, z - sp.z) < 10 + rad) return true;
+    if (Math.hypot(x, z) < config.world.centerBarrier + 6 + rad) return true;
+    for (const r of config.regions) {
+      const c = this.centers[r.id];
+      const len = Math.hypot(c.x, c.z);
+      const ux = c.x / len, uz = c.z / len;
+      const t = x * ux + z * uz;
+      if (t < 0 || t > len + 10) continue;
+      if (Math.abs(x * uz - z * ux) < 4 + rad) return true;
+    }
+    return false;
+  }
+
+  /** 撒一批物件：回傳成功放下的位置（solid 的會登記碰撞） */
+  scatter(c, r, count, { rad, scale = [1, 1], margin = 4, gap = 1, solid = true, tries = 8 }) {
+    const out = [];
+    for (let i = 0; i < count * tries && out.length < count; i++) {
+      const p = this.randomIn(c, r, margin);
+      const s = scale[0] + r() * (scale[1] - scale[0]);
+      const rr = rad * s;
+      if (this.reserved(p.x, p.z, rr) || !this.col.free(p.x, p.z, rr + gap)) continue;
+      if (solid) this.col.add(p.x, p.z, rr);
+      out.push({ ...p, s, rot: r() * Math.PI * 2 });
+    }
+    return out;
+  }
+
   buildGround() {
     const W = config.world.size;
     const wild = groundTexture('#5f7f4a', '#7a9a5c');
@@ -65,7 +111,6 @@ export class World {
     ground.receiveShadow = true;
     this.scene.add(ground);
 
-    // 每個地區一塊自己顏色的圓形地面
     const R = config.world.regionRadius;
     config.regions.forEach((r, i) => {
       const t = groundTexture(r.ground, r.accent);
@@ -81,16 +126,6 @@ export class World {
       this.scene.add(m);
     });
 
-    // 中央最終舞台（暫時是一塊深色圓形石板）
-    const stage = new THREE.Mesh(
-      new THREE.CircleGeometry(config.world.centerRadius, 48),
-      new THREE.MeshLambertMaterial({ color: '#2a2440', polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -1 }),
-    );
-    stage.rotation.x = -Math.PI / 2;
-    stage.position.y = 0.004;
-    stage.receiveShadow = true;
-    this.scene.add(stage);
-
     // 從中央通往各地區的石板路
     const roadMat = new THREE.MeshLambertMaterial({ color: '#8a8478', polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -1 });
     for (const r of config.regions) {
@@ -105,203 +140,156 @@ export class World {
     }
   }
 
-  /** 大草原：樹、石頭、農舍、風車、池塘、發光物體 */
-  buildGrass(region, c) {
-    const r = rng(1337);
-    const R = config.world.regionRadius;
-    const spawn = this.spawnPoint();
-    // 這些地方不放障礙物：出生點、往中央的路
-    const keepClear = (x, z, rad) =>
-      Math.hypot(x - spawn.x, z - spawn.z) < 10 + rad ||
-      (Math.abs(x - c.x) < 4.5 + rad && z < c.z + 30);
-    const pos = (margin) => {
-      const a = r() * Math.PI * 2;
-      const d = Math.sqrt(r()) * (R - margin);
-      return { x: c.x + Math.cos(a) * d, z: c.z + Math.sin(a) * d };
-    };
-
-    // 池塘
-    const pond = { x: c.x - 26, z: c.z + 8, r: 9 };
-    const water = new THREE.Mesh(
-      new THREE.CircleGeometry(pond.r, 40),
-      new THREE.MeshLambertMaterial({ color: '#4a8ec2', emissive: '#16324a', polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -1 }),
+  /** 中央最終舞台：還沒集滿大音符前，有一層音符結界擋住 */
+  buildCenter() {
+    const W = config.world;
+    const stage = new THREE.Mesh(
+      new THREE.CircleGeometry(W.centerRadius + 6, 48),
+      new THREE.MeshLambertMaterial({ color: '#2a2440', polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -1 }),
     );
-    water.rotation.x = -Math.PI / 2;
-    water.position.set(pond.x, 0.01, pond.z);
-    this.scene.add(water);
-    this.col.add(pond.x, pond.z, pond.r - 0.6);
+    stage.rotation.x = -Math.PI / 2;
+    stage.position.y = 0.004;
+    stage.receiveShadow = true;
+    this.scene.add(stage);
 
-    // 農舍
-    const houses = [
-      [c.x + 22, c.z - 14, 6, 5, 3.4, '#b5523b'],
-      [c.x + 30, c.z + 4, 5, 5, 3, '#c9a06a'],
-      [c.x - 22, c.z - 22, 6, 4, 3.2, '#8a5a3a'],
-      [c.x + 14, c.z + 30, 5, 4, 3, '#a6603e'],
-    ];
-    houses.forEach((h) => this.house(...h));
-
-    // 風車（地標）
-    this.windmill(c.x - 8, c.z - 40);
-
-    // 樹（InstancedMesh：三個部件共用同一組矩陣）
-    const trees = [];
-    for (let i = 0; i < 400 && trees.length < 110; i++) {
-      const p = pos(4);
-      const s = 0.8 + r() * 0.6;
-      const rad = 0.9 * s;
-      if (keepClear(p.x, p.z, rad) || !this.col.free(p.x, p.z, rad + 1)) continue;
-      this.col.add(p.x, p.z, rad);
-      trees.push({ ...p, s, rot: r() * Math.PI });
-    }
-    this.instanced(trees, [
-      { geo: new THREE.CylinderGeometry(0.2, 0.26, 1, 6), mat: new THREE.MeshLambertMaterial({ color: '#6b4a2a' }), y: 0.5, sy: 1 },
-      { geo: new THREE.IcosahedronGeometry(1.3, 0), mat: new THREE.MeshLambertMaterial({ color: '#4f8f3a', flatShading: true }), y: 2, sy: 1 },
-      { geo: new THREE.IcosahedronGeometry(0.95, 0), mat: new THREE.MeshLambertMaterial({ color: '#66a84a', flatShading: true }), y: 2.9, sy: 1 },
-    ]);
-
-    // 石頭
-    const rocks = [];
-    for (let i = 0; i < 200 && rocks.length < 40; i++) {
-      const p = pos(3);
-      const s = 0.5 + r() * 0.9;
-      if (keepClear(p.x, p.z, s) || !this.col.free(p.x, p.z, s + 0.5)) continue;
-      this.col.add(p.x, p.z, s * 0.85);
-      rocks.push({ ...p, s, rot: r() * 6 });
-    }
-    this.instanced(rocks, [
-      { geo: new THREE.DodecahedronGeometry(1, 0), mat: new THREE.MeshLambertMaterial({ color: '#9a9a94', flatShading: true }), y: 0.35, sy: 0.7 },
-    ]);
-
-    // 小花（不擋路、不投影）
-    const flowers = [];
-    for (let i = 0; i < 260; i++) {
-      const p = pos(2);
-      flowers.push({ ...p, s: 0.6 + r() * 0.5, rot: r() * 6, color: ['#ffe066', '#ff8fb1', '#ffffff', '#b9a6ff'][i % 4] });
-    }
-    const fg = new THREE.ConeGeometry(0.16, 0.35, 5);
-    const fm = new THREE.InstancedMesh(fg, new THREE.MeshLambertMaterial(), flowers.length);
-    const m4 = new THREE.Matrix4(), col = new THREE.Color();
-    flowers.forEach((f, i) => {
-      m4.makeTranslation(f.x, 0.17 * f.s, f.z).scale(new THREE.Vector3(f.s, f.s, f.s));
-      fm.setMatrixAt(i, m4);
-      fm.setColorAt(i, col.set(f.color));
-    });
-    this.scene.add(fm);
-
-    // 外圍矮樹叢圍出地區邊界
-    const ring = [];
-    const n = Math.floor((2 * Math.PI * R) / 2.4);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      // 北邊（往中央）留一個缺口，由大門擋住
-      const north = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)) + Math.PI / 2) < 0.07;
-      if (north) continue;
-      ring.push({ x: c.x + Math.cos(a) * (R + 0.5), z: c.z + Math.sin(a) * (R + 0.5), s: 1 + r() * 0.5, rot: r() * 6 });
-    }
-    this.instanced(ring, [
-      { geo: new THREE.IcosahedronGeometry(1.4, 0), mat: new THREE.MeshLambertMaterial({ color: '#3f7a32', flatShading: true }), y: 0.9, sy: 0.8 },
-    ]);
-
-    // 發光物體的位置（固定，被撿走後過一陣子會重新出現）
-    for (let i = 0; i < 200 && this.pickupSpots.length < 10; i++) {
-      const p = pos(8);
-      if (!this.col.free(p.x, p.z, 2) || Math.hypot(p.x - spawn.x, p.z - spawn.z) < 12) continue;
-      if (this.pickupSpots.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 18)) continue;
-      this.pickupSpots.push(p);
-    }
-    // 出生點附近保證一個
-    this.pickupSpots.unshift({ x: spawn.x + 5, z: spawn.z - 5 });
-  }
-
-  /** 草原北邊通往中央的大門：第 1 階段還沒開放，用發光的音符結界擋住 */
-  buildGate() {
-    const c = this.centers.grass;
-    const R = config.world.regionRadius;
-    const z = c.z - R;
-    const postMat = new THREE.MeshLambertMaterial({ color: '#e8e0c8' });
-    [-4, 4].forEach((dx) => {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(1, 4, 1), postMat);
-      p.position.set(c.x + dx, 2, z);
+    // 五根柱子：每拿到一個大音符就點亮一根（第 3 階段接上）
+    this.pillars = config.regions.map((r) => {
+      const a = r.angle * deg;
+      const x = Math.sin(a) * (W.centerBarrier + 3), z = Math.cos(a) * (W.centerBarrier + 3);
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1, 5, 8), new THREE.MeshLambertMaterial({ color: '#4a4466' }));
+      p.position.set(x + Math.cos(a) * 4, 2.5, z - Math.sin(a) * 4); // 放在路的旁邊，不擋路
       p.castShadow = true;
       this.scene.add(p);
-      this.col.add(c.x + dx, z, 0.8);
+      this.col.add(p.position.x, p.position.z, 1);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.7), new THREE.MeshBasicMaterial({ color: '#555' }));
+      gem.position.set(p.position.x, 5.8, p.position.z);
+      this.scene.add(gem);
+      return { gem, lit: false };
     });
-    const barrier = new THREE.Mesh(
-      new THREE.PlaneGeometry(7, 3.5),
-      new THREE.MeshBasicMaterial({ color: '#9ff3ff', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }),
+
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(W.centerBarrier, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#9ff3ff', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
     );
-    barrier.position.set(c.x, 1.75, z);
-    this.scene.add(barrier);
-    this.anim.push((t) => (barrier.material.opacity = 0.25 + Math.sin(t * 3) * 0.1));
-    this.gate = { x: c.x, z };
+    dome.scale.y = 0.45;
+    this.scene.add(dome);
+    // 結界底部發光的環
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(W.centerBarrier, 0.25, 6, 96), new THREE.MeshBasicMaterial({ color: '#bff6ff' }));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.3;
+    this.scene.add(ring);
+    this.dome = dome;
+    this.domeCollider = this.col.add(0, 0, W.centerBarrier);
+    // 結界裡面的魔王塔（暫代）
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(3, 6, 14, 6), new THREE.MeshLambertMaterial({ color: '#1a1428', flatShading: true }));
+    tower.position.y = 7;
+    tower.castShadow = true;
+    this.scene.add(tower);
+    this.anim.push((t) => {
+      dome.material.opacity = 0.22 + Math.sin(t * 2) * 0.08;
+      this.pillars.forEach((p, i) => (p.gem.rotation.y = t + i));
+    });
   }
 
-  house(x, z, w, d, h, col) {
+  /** 外圍矮樹叢：沿每個地區邊緣種，但不擋住地區之間互通的地方 */
+  buildHedges(r) {
+    const R = config.world.regionRadius;
+    const pts = [];
+    for (const reg of config.regions) {
+      const c = this.centers[reg.id];
+      const n = Math.floor((2 * Math.PI * R) / 2.4);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const x = c.x + Math.cos(a) * (R + 0.6), z = c.z + Math.sin(a) * (R + 0.6);
+        const inOther = this.col.bounds.some((b) => (b.x !== c.x || b.z !== c.z) && Math.hypot(x - b.x, z - b.z) < b.r - 0.5);
+        if (inOther) continue;
+        pts.push({ x, z, s: 1 + r() * 0.5, rot: r() * 6, hedge: reg.id });
+      }
+    }
+    this.instanced(pts, [
+      { geo: new THREE.IcosahedronGeometry(1.4, 0), mat: new THREE.MeshLambertMaterial({ flatShading: true }), y: 0.9, sy: 0.8,
+        colors: (o) => HEDGE[o.hedge] || '#3f6a32' },
+    ]);
+  }
+
+  /** 發光物體的位置（固定，被撿走後過一陣子會重新出現） */
+  scatterPickups(reg, c, r) {
+    const spots = [];
+    const minGap = reg.pickups > 15 ? 9 : 18;
+    for (let i = 0; i < 500 && spots.length < reg.pickups; i++) {
+      const p = this.randomIn(c, r, 8);
+      if (!this.col.free(p.x, p.z, 2)) continue;
+      if (spots.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < minGap)) continue;
+      spots.push(p);
+    }
+    if (reg.id === config.world.spawnRegion) {
+      const sp = this.spawnPoint();
+      spots.unshift({ x: sp.x + 5, z: sp.z - 5 });
+    }
+    this.pickupSpots.push(...spots);
+  }
+
+  house(x, z, w, d, h, { wall = '#efe6d2', roof = '#b5523b', door = '#5a3a22', lean = 0, front = null } = {}) {
     const gp = new THREE.Group();
     gp.position.set(x, 0, z);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: '#efe6d2' }));
+    const wallMat = wall.isMaterial ? wall : new THREE.MeshLambertMaterial({ color: wall });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [wallMat, wallMat, wallMat, wallMat, front || wallMat, wallMat]);
     body.position.y = h / 2;
     body.castShadow = body.receiveShadow = true;
     gp.add(body);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, h * 0.7, 4), new THREE.MeshLambertMaterial({ color: col, flatShading: true }));
-    roof.rotation.y = Math.PI / 4;
-    roof.position.y = h + h * 0.35;
-    roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
-    roof.castShadow = true;
-    gp.add(roof);
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.8), new THREE.MeshLambertMaterial({ color: '#5a3a22' }));
-    door.position.set(0, 0.9, d / 2 + 0.01);
-    gp.add(door);
+    const roofMat = roof.isMaterial ? roof : new THREE.MeshLambertMaterial({ color: roof, flatShading: true });
+    const rf = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, h * 0.7, 4), roofMat);
+    rf.rotation.y = Math.PI / 4;
+    rf.position.y = h + h * 0.35;
+    rf.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+    rf.castShadow = true;
+    gp.add(rf);
+    if (!front) {
+      const dr = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.8), new THREE.MeshLambertMaterial({ color: door }));
+      dr.position.set(0, 0.9, d / 2 + 0.01);
+      gp.add(dr);
+    }
+    gp.rotation.z = -lean; // 往右傾斜（鏡頭固定，往側邊倒才看得出來）
     this.scene.add(gp);
     this.col.add(x, z, Math.max(w, d) * 0.62);
+    return gp;
   }
 
-  windmill(x, z) {
-    const gp = new THREE.Group();
-    gp.position.set(x, 0, z);
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 8, 8), new THREE.MeshLambertMaterial({ color: '#efe6d2', flatShading: true }));
-    tower.position.y = 4;
-    tower.castShadow = tower.receiveShadow = true;
-    gp.add(tower);
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2, 8), new THREE.MeshLambertMaterial({ color: '#b5523b', flatShading: true }));
-    cap.position.y = 9;
-    cap.castShadow = true;
-    gp.add(cap);
-    const hub = new THREE.Group();
-    hub.position.set(0, 7.2, 2.1);
-    for (let i = 0; i < 4; i++) {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.9, 5, 0.1), new THREE.MeshLambertMaterial({ color: '#d9cba8' }));
-      blade.position.y = 2.5;
-      const arm = new THREE.Group();
-      arm.rotation.z = (i * Math.PI) / 2;
-      arm.add(blade);
-      blade.castShadow = true;
-      hub.add(arm);
-    }
-    gp.add(hub);
-    this.scene.add(gp);
-    this.col.add(x, z, 2.6);
-    this.anim.push((t) => (hub.rotation.z = t * 0.6));
-  }
-
-  /** 一組物件用 InstancedMesh 畫：parts 每個部件一個 InstancedMesh，共用同一組位置 */
-  instanced(list, parts) {
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  /** 一組物件用 InstancedMesh 畫：每個部件一個 InstancedMesh，共用同一組位置。
+   *  物件可帶 lean（往右傾斜的弧度）、rot（轉向）、s（大小）。
+   *  部件可帶 x／y／z 偏移、rx／rz 自身旋轉、sx／sy／sz 縮放、colors(o,i) 每個實例的顏色。 */
+  instanced(list, parts, { shadow = true } = {}) {
+    const out = [];
+    if (!list.length) return out;
+    const m4 = new THREE.Matrix4(), local = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    const v = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
+    const qz = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
     for (const part of parts) {
       const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
       list.forEach((o, i) => {
+        local.compose(
+          v.set(part.x || 0, part.y, part.z || 0),
+          q.setFromEuler(e.set(part.rx || 0, part.ry || 0, part.rz || 0)),
+          s.set(part.sx || 1, part.sy || 1, part.sz || part.sx || 1),
+        );
         q.setFromEuler(e.set(0, o.rot || 0, 0));
-        v.set(o.x, part.y * o.s, o.z);
-        s.set(o.s, o.s * part.sy, o.s);
-        im.setMatrixAt(i, m4.compose(v, q, s));
+        if (o.lean) q.premultiply(qz.setFromAxisAngle(Z, -o.lean)); // 先轉向，再整個往右倒
+        m4.compose(v.set(o.x, 0, o.z), q, s.setScalar(o.s || 1));
+        im.setMatrixAt(i, m4.multiply(local));
+        if (part.colors) im.setColorAt(i, col.set(part.colors(o, i)));
       });
-      im.castShadow = true;
+      im.castShadow = shadow && part.shadow !== false;
       im.receiveShadow = true;
       this.scene.add(im);
+      out.push(im);
     }
+    return out;
   }
 
-  update(t) {
-    for (const f of this.anim) f(t);
+  update(t, dt, game) {
+    for (const f of this.anim) f(t, dt, game);
   }
 }
+
+// 各地區邊緣樹叢的顏色
+const HEDGE = { grass: '#3f6a32', lean: '#7a8a3a', silver: '#a9b3c2', horror: '#2a2236', ballad: '#e98fb3' };

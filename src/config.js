@@ -92,20 +92,33 @@ export const config = {
     regionDist: 130, // 地區中心離地圖中心的距離
     regionRadius: 82,
     spawnRegion: 'grass',
-    // 第 1 階段只開放草原區，其他地區之後的階段才開
-    openRegions: ['grass'],
+    skyBlend: 1.5, // 換地區時天空顏色過渡速度
+    // 中央最終舞台：集滿大音符才會打開
+    centerBarrier: 40,
   },
 
   // angle：地區中心的方位（度），0 = 正南（鏡頭這一側），順時針
-  // level：建議等級
+  // level：建議等級；sky：天空與霧的顏色；light：環境光強度
+  // mobs：max 同時最多幾隻、mutant 變異比例、hp／speed 倍率
+  // pickups：發光物體數量
   regions: [
-    { id: 'grass', name: '大草原地區', angle: 0, level: 1, ground: '#7fb35a', accent: '#a9d67a' },
-    { id: 'lean', name: '45 度地區', angle: 72, level: 15, ground: '#c9b27a', accent: '#e2cf98' },
-    { id: 'silver', name: '斃勒地區', angle: 144, level: 30, ground: '#b9c2cf', accent: '#e6ebf2' },
-    { id: 'horror', name: '恐怖森林', angle: 216, level: 45, ground: '#3b3346', accent: '#57486a' },
-    { id: 'ballad', name: '抒情地區', angle: 288, level: 60, ground: '#f2b8cf', accent: '#ffd6e6' },
+    { id: 'grass', name: '大草原地區', angle: 0, level: 1, ground: '#7fb35a', accent: '#a9d67a', sky: '#8fc4ec', light: 1.4,
+      mobs: { max: 8, mutant: 0.2, hp: 1, speed: 1 }, pickups: 10 },
+    { id: 'lean', name: '45 度地區', angle: 72, level: 15, ground: '#c9b27a', accent: '#e2cf98', sky: '#e9c48a', light: 1.35,
+      mobs: { max: 9, mutant: 0.3, hp: 1.5, speed: 1.05 }, pickups: 10 },
+    { id: 'silver', name: '斃勒地區', angle: 144, level: 30, ground: '#b9c2cf', accent: '#e6ebf2', sky: '#d4dcea', light: 1.5,
+      mobs: { max: 9, mutant: 0.3, hp: 2, speed: 1.1 }, pickups: 28 },
+    { id: 'horror', name: '恐怖森林', angle: 216, level: 45, ground: '#3b3346', accent: '#57486a', sky: '#241a33', light: 0.7,
+      mobs: { max: 10, mutant: 0.45, hp: 2.6, speed: 1.15 }, pickups: 10 },
+    { id: 'ballad', name: '抒情地區', angle: 288, level: 60, ground: '#f2b8cf', accent: '#ffd6e6', sky: '#ffc6dc', light: 1.45,
+      mobs: { max: 15, mutant: 0.5, hp: 3.2, speed: 1.2 }, pickups: 12 },
   ],
-  center: { id: 'center', name: '最終舞台', level: 75 },
+  center: { id: 'center', name: '最終舞台', level: 75, sky: '#3a2f5a', light: 1, notesNeeded: 5 },
+  // 地區之間的小路
+  wild: { sky: '#9cc6e0', light: 1.3 },
+
+  minimap: { size: 132, sizeSmall: 104, fanRange: 30 },
+  arrow: { showBeyond: 14, ammoBelow: 6 }, // 子彈少於這個數、最近的發光物體又在畫面外，就顯示指向箭頭
 };
 
 export const REGION_BY_ID = Object.fromEntries(config.regions.map((r) => [r.id, r]));

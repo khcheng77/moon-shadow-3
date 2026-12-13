@@ -12,6 +12,8 @@ import { Spawner } from '../systems/Spawner.js';
 import { Effects } from '../systems/Effects.js';
 import { Hud } from '../ui/Hud.js';
 import { Menus } from '../ui/Menus.js';
+import { Minimap } from '../ui/Minimap.js';
+import { Guide } from '../systems/Guide.js';
 
 export class Game {
   constructor(root, textures) {
@@ -33,7 +35,9 @@ export class Game {
     scene.fog = new THREE.Fog('#8fc4ec', config.render.fogNear, config.render.fogFar);
     this.scene = scene;
 
-    scene.add(new THREE.HemisphereLight('#dff1ff', '#5a6a3a', 1.4));
+    this.hemi = new THREE.HemisphereLight('#dff1ff', '#5a6a3a', 1.4);
+    scene.add(this.hemi);
+    this.sky = { color: new THREE.Color('#8fc4ec'), target: new THREE.Color('#8fc4ec'), light: 1.4, lightTarget: 1.4 };
     const sun = new THREE.DirectionalLight('#fff4dc', 2);
     sun.castShadow = true;
     const S = config.render.shadowRange;
@@ -59,6 +63,10 @@ export class Game {
     this.pickups = new Pickups(this, this.world.pickupSpots);
     this.spawner = new Spawner(this, textures.fan);
     this.region = null;
+    this.notes = 0; // 大音符數（第 3 階段接上）
+    this.minimap = new Minimap(root, this.world);
+    this.guide = new Guide(scene);
+    this.barrierMsgT = 0;
 
     this.camera.snap(spawn.x, spawn.z);
     this.bindUi();
@@ -93,6 +101,7 @@ export class Game {
     const playing = s === 'play';
     this.audio.playing = playing;
     this.hud.show(s !== 'title');
+    this.minimap.show(s !== 'title');
     this.input.show(playing);
   }
 
@@ -159,10 +168,35 @@ export class Game {
     const r = this.world.regionAt(this.player.x, this.player.z);
     if (r === this.region) return;
     this.region = r;
+    const look = r || config.wild;
+    this.sky.target.set(look.sky);
+    this.sky.lightTarget = look.light;
     if (r) {
       this.hud.region(r.name, r.level);
       if (this.state === 'play') this.audio.region();
     }
+  }
+
+  /** 走到中央結界旁邊時提示還差幾個大音符 */
+  checkBarrier(dt) {
+    this.barrierMsgT -= dt;
+    const p = this.player;
+    const need = config.center.notesNeeded;
+    if (this.barrierMsgT <= 0 && this.notes < need && Math.hypot(p.x, p.z) < config.world.centerBarrier + 1.5) {
+      this.hud.say(`音符結界：還需要 ${need - this.notes} 個大音符`, 2.5);
+      this.barrierMsgT = 4;
+    }
+  }
+
+  blendSky(dt) {
+    const k = 1 - Math.exp(-config.world.skyBlend * dt);
+    const S = this.sky;
+    S.color.lerp(S.target, k);
+    S.light += (S.lightTarget - S.light) * k;
+    this.scene.background.copy(S.color);
+    this.scene.fog.color.copy(S.color);
+    this.hemi.intensity = S.light;
+    this.sun.intensity = S.light * 1.4;
   }
 
   resize() {
@@ -183,6 +217,7 @@ export class Game {
     this.shots.update(dt, this.camQ);
     this.pickups.update(dt, this.camQ);
     this.enterRegion();
+    this.checkBarrier(dt);
     this.input.setGunReady(this.player.ammo > 0);
     this.input.endStep();
   }
@@ -197,8 +232,11 @@ export class Game {
     this.fx.update(fdt, this.camQ);
     p.render(this.time, fdt, this.camQ);
     this.spawner.render(this.time, this.camQ);
-    this.world.update(this.time);
+    this.world.update(this.time, fdt, this);
+    this.guide.update(this);
+    this.blendSky(dt);
     this.hud.update(dt, p, this.kills);
+    if (this.state !== 'title') this.minimap.update(this);
     this.sun.position.set(p.x - 14, 30, p.z + 12);
     this.sun.target.position.set(p.x, 0, p.z);
     this.renderer.render(this.scene, this.camera.cam);

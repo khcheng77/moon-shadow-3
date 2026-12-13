@@ -1,8 +1,8 @@
 import { config } from '../config.js';
 import { Fan } from '../entities/Fan.js';
 
-// 在玩家周圍（畫面外）補粉絲。變異比例看地區（第 1 階段只有草原）。
-const MUTANT_RATE = { grass: 0.2, lean: 0.3, silver: 0.3, horror: 0.4, ballad: 0.5 };
+// 在玩家周圍（畫面外）補粉絲。數量、變異比例、血量、速度看地區（config.regions[].mobs）。
+const mobsAt = (world, x, z) => (world.regionAt(x, z) || config.regions[0]).mobs || config.regions[0].mobs;
 
 export class Spawner {
   constructor(game, fanTex) {
@@ -24,7 +24,8 @@ export class Spawner {
 
     this.timer -= dt;
     const alive = this.list.filter((e) => e.alive).length;
-    if (this.timer <= 0 && alive < S.maxAlive && !p.dead) {
+    const max = mobsAt(g.world, p.x, p.z).max ?? S.maxAlive;
+    if (this.timer <= 0 && alive < max && !p.dead) {
       this.timer = S.interval;
       this.spawnNear(p);
     }
@@ -38,9 +39,9 @@ export class Spawner {
       const d = S.minDist + Math.random() * (S.maxDist - S.minDist);
       const x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
       if (!col.inside(x, z, 1) || !col.free(x, z, 1)) continue;
-      const region = this.game.world.regionAt(x, z);
-      const mut = Math.random() < (MUTANT_RATE[region?.id] ?? 0.2);
-      this.list.push(new Fan(this.game, this.fanTex, x, z, mut));
+      const mobs = mobsAt(this.game.world, x, z);
+      const mut = Math.random() < mobs.mutant;
+      this.list.push(new Fan(this.game, this.fanTex, x, z, mut, mobs));
       return;
     }
   }
