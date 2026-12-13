@@ -10,6 +10,7 @@ const KEYMAP = {
   KeyI: 'gun',
   KeyK: 'dash',
   KeyL: 'dodge',
+  KeyU: 'ult',
 };
 
 export const BUTTONS = [
@@ -18,6 +19,7 @@ export const BUTTONS = [
   { id: 'gun', label: '槍' },
   { id: 'dash', label: '衝' },
   { id: 'dodge', label: '閃' },
+  { id: 'ult', label: '安可' },
 ];
 
 export class Input {
@@ -131,6 +133,10 @@ export class Input {
 
   setGunReady(on) {
     this.pad.querySelector('.t-gun')?.classList.toggle('dim', !on);
+  }
+
+  setUltReady(on) {
+    this.pad.querySelector('.t-ult')?.classList.toggle('ready', on);
   }
 
   show(on) {

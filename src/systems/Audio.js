@@ -55,6 +55,14 @@ export class Audio {
   gun() { this.tone(1400, 0.05, 'square', 0.12, 300); this.tone(160, 0.12, 'sawtooth', 0.2, 50); }
   empty() { this.tone(1800, 0.03, 'square', 0.06); }
   pick() { this.seq([784, 988, 1175, 1568], 50, 0.12, 'triangle', 0.14); }
+  flash() { this.tone(1200, 0.06, 'square', 0.05, 2400); }
+  drink() { this.tone(200, 0.6, 'sawtooth', 0.14, 600); setTimeout(() => this.tone(90, 0.6, 'square', 0.12, 40), 300); }
+  ult() { this.seq([523, 659, 784, 1047, 1319], 70, 0.3, 'square', 0.1); }
+  perfect() { this.seq([1047, 1319, 1568], 60, 0.15, 'triangle', 0.15); }
+  levelUp() { this.seq([523, 659, 784, 1047, 784, 1047], 80, 0.18, 'triangle', 0.15); }
+  boss() { this.tone(110, 0.5, 'sawtooth', 0.15, 55); }
+  bigNote() { this.seq([784, 988, 1175, 1568, 1976], 90, 0.3, 'triangle', 0.16); }
+  note() { this.tone(1568, 0.06, 'triangle', 0.07, 2093); }
   region() { this.seq([523, 659, 784, 1047], 90, 0.25, 'triangle', 0.12); }
 
   // 背景節拍：大鼓＋貝斯，112 BPM

@@ -27,6 +27,7 @@ export class Player {
       x: spawn.x, z: spawn.z, y: 0, vy: 0,
       face: 1, dirx: 1, dirz: 0,
       hp: config.player.hp,
+      rhythm: 0,
       inv: 0, hurt: 0, atkPose: 0,
       noteCd: 0, gunCd: 0,
       dashT: 0, dashCd: 0, dodgeT: 0, dodgeCd: 0, afterT: 0,
@@ -51,6 +52,7 @@ export class Player {
       return;
     }
 
+    const st = g.prog.stats();
     const ax = input.axis();
     this.moving = ax.len > 0.1;
     if (this.moving) {
@@ -94,7 +96,7 @@ export class Player {
     } else if (this.dodgeT > 0) {
       this.dodgeT -= dt;
     } else if (this.hurt <= 0 && this.moving) {
-      const spd = (this.running ? P.run : P.walk) * ax.len;
+      const spd = (this.running ? P.run : P.walk) * ax.len * st.speed;
       this.x += this.dirx * spd * dt;
       this.z += this.dirz * spd * dt;
     }
@@ -112,9 +114,9 @@ export class Player {
     // 攻擊：音符（按住連發）與手槍（一次一發）並存
     const busy = this.hurt > 0 || this.dodgeT > 0;
     if (input.held('note') && this.noteCd <= 0 && !busy) {
-      this.noteCd = P.note.cooldown;
+      this.noteCd = P.note.cooldown / st.rate;
       this.atkPose = 0.18;
-      g.shots.fire(this, false);
+      g.shots.fire(this, false, st.dmg);
       g.audio.shoot();
     }
     if (input.pressed('gun') && this.gunCd <= 0 && !busy) {
@@ -122,7 +124,7 @@ export class Player {
         this.ammo--;
         this.gunCd = P.gun.cooldown;
         this.atkPose = 0.14;
-        g.shots.fire(this, true);
+        g.shots.fire(this, true, st.dmg);
         g.audio.gun();
         g.shake(0.05);
       } else {
@@ -131,6 +133,7 @@ export class Player {
         this.gunCd = 0.4;
       }
     }
+    if (input.pressed('ult') && this.rhythm >= config.rhythm.max && !busy) g.encore();
   }
 
   /** 被敵人碰到：扣血、無敵一段時間 */

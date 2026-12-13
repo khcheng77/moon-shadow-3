@@ -9,7 +9,7 @@ export class Shots {
     this.list = [];
   }
 
-  fire(p, gun) {
+  fire(p, gun, mul = 1) {
     const S = gun ? config.player.gun : config.player.note;
     const tex = gun ? fxTextures().bullet : fxTextures().note;
     const m = glowQuad(this.game.scene, tex, S.size);
@@ -21,7 +21,7 @@ export class Shots {
       vx: p.dirx * S.speed,
       vz: p.dirz * S.speed,
       life: S.life,
-      dmg: S.damage,
+      dmg: S.damage * mul,
       gun,
     });
     if (gun) this.game.fx.burst(p.x + p.dirx, p.y + config.player.shotHeight, p.z + p.dirz, '#ffe27a', 4);
@@ -40,7 +40,7 @@ export class Shots {
         g.fx.burst(s.x, s.y, s.z, s.gun ? '#ffe27a' : '#9ff3ff', 4);
       }
       if (s.life <= 0) continue;
-      for (const e of g.spawner.list) {
+      for (const e of g.targets()) {
         if (!e.alive) continue;
         if (Math.hypot(e.x - s.x, e.z - s.z) < 0.4 + e.size * 0.2) {
           e.damage(s.dmg, s.vx, s.vz);

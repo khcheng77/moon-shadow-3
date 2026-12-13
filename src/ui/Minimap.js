@@ -69,6 +69,25 @@ export class Minimap {
       const [x, y] = this.toMap(o.x, o.z);
       g.fillRect(x - 1, y - 1, 2.2, 2.2);
     }
+    // 頭目（還沒打倒的）與地上的大音符
+    for (const b of game.bosses.list) {
+      if (!b.alive) continue;
+      const [x, y] = this.toMap(b.x, b.z);
+      g.fillStyle = b.final ? '#7dff6a' : '#ff3b5c';
+      g.strokeStyle = '#000';
+      g.beginPath();
+      g.arc(x, y, 3.4, 0, 7);
+      g.fill();
+      g.stroke();
+    }
+    g.fillStyle = '#fff6c0';
+    g.font = 'bold 10px serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (const n of game.bosses.notes) {
+      const [x, y] = this.toMap(n.x, n.z);
+      g.fillText('♫', x, y);
+    }
     // 附近的敵人
     for (const e of game.spawner.list) {
       if (!e.alive || Math.hypot(e.x - p.x, e.z - p.z) > config.minimap.fanRange) continue;

@@ -54,7 +54,7 @@ export const config = {
     dash: { speed: 18, time: 0.22, cooldown: 1 },
     dodge: { time: 0.45, cooldown: 0.55 }, // 後仰閃避期間不會被打到
     note: { cooldown: 0.22, speed: 15, life: 0.9, damage: 1, size: 0.9 },
-    gun: { cooldown: 0.15, speed: 26, life: 0.7, damage: 2, size: 0.5, perPickup: 15, maxAmmo: 99 },
+    gun: { cooldown: 0.15, speed: 26, life: 0.7, damage: 2.5, size: 0.5, perPickup: 15, maxAmmo: 99 },
     shotHeight: 1.3,
   },
 
@@ -102,20 +102,75 @@ export const config = {
   // mobs：max 同時最多幾隻、mutant 變異比例、hp／speed 倍率
   // pickups：發光物體數量
   regions: [
-    { id: 'grass', name: '大草原地區', angle: 0, level: 1, ground: '#7fb35a', accent: '#a9d67a', sky: '#8fc4ec', light: 1.4,
-      mobs: { max: 8, mutant: 0.2, hp: 1, speed: 1 }, pickups: 10 },
-    { id: 'lean', name: '45 度地區', angle: 72, level: 15, ground: '#c9b27a', accent: '#e2cf98', sky: '#e9c48a', light: 1.35,
-      mobs: { max: 9, mutant: 0.3, hp: 1.5, speed: 1.05 }, pickups: 10 },
-    { id: 'silver', name: '斃勒地區', angle: 144, level: 30, ground: '#b9c2cf', accent: '#e6ebf2', sky: '#d4dcea', light: 1.5,
-      mobs: { max: 9, mutant: 0.3, hp: 2, speed: 1.1 }, pickups: 28 },
-    { id: 'horror', name: '恐怖森林', angle: 216, level: 45, ground: '#3b3346', accent: '#57486a', sky: '#241a33', light: 0.7,
-      mobs: { max: 10, mutant: 0.45, hp: 2.6, speed: 1.15 }, pickups: 10 },
-    { id: 'ballad', name: '抒情地區', angle: 288, level: 60, ground: '#f2b8cf', accent: '#ffd6e6', sky: '#ffc6dc', light: 1.45,
-      mobs: { max: 15, mutant: 0.5, hp: 3.2, speed: 1.2 }, pickups: 12 },
+    { id: 'grass', name: '大草原地區', angle: 0, level: 1, tier: 1, ground: '#7fb35a', accent: '#a9d67a', sky: '#8fc4ec', light: 1.4,
+      mobs: { max: 8, mutant: 0.2, hp: 1, speed: 1, press: 0.15, dmg: 1, xp: 6 }, pickups: 10,
+      boss: { name: '草原執念', tint: '#c8ffb8', kind: 'fan', hp: 60, dmg: 2, shots: 8, summon: 2, color: '#9cff6a' } },
+    { id: 'lean', name: '45 度地區', angle: 72, level: 15, tier: 2, ground: '#c9b27a', accent: '#e2cf98', sky: '#e9c48a', light: 1.35,
+      mobs: { max: 9, mutant: 0.3, hp: 1.6, speed: 1.05, press: 0.25, dmg: 2, xp: 14 }, pickups: 10,
+      boss: { name: '斜影怪', tint: '#ffe0a0', kind: 'press', hp: 170, dmg: 4, shots: 8, diagonal: true, summon: 3, color: '#ffcf6e' } },
+    { id: 'silver', name: '斃勒地區', angle: 144, level: 30, tier: 3, ground: '#b9c2cf', accent: '#e6ebf2', sky: '#d4dcea', light: 1.5,
+      mobs: { max: 9, mutant: 0.3, hp: 2.4, speed: 1.1, press: 0.3, dmg: 3, xp: 24 }, pickups: 28,
+      boss: { name: '銀色手套魔', tint: '#e6ecff', kind: 'press', hp: 320, dmg: 6, shots: 16, summon: 3, color: '#ffffff' } },
+    { id: 'horror', name: '恐怖森林', angle: 216, level: 45, tier: 4, ground: '#3b3346', accent: '#57486a', sky: '#241a33', light: 0.7,
+      mobs: { max: 10, mutant: 0.45, hp: 3.4, speed: 1.15, press: 0.3, dmg: 4, xp: 34 }, pickups: 10,
+      boss: { name: '驚悚夜魔', tint: '#c8a0ff', kind: 'fan', hp: 520, dmg: 8, shots: 12, summon: 5, color: '#b6ff7a' } },
+    { id: 'ballad', name: '抒情地區', angle: 288, level: 60, tier: 5, ground: '#f2b8cf', accent: '#ffd6e6', sky: '#ffc6dc', light: 1.45,
+      mobs: { max: 15, mutant: 0.5, hp: 4.6, speed: 1.2, press: 0.25, dmg: 5, xp: 46 }, pickups: 12,
+      boss: { name: '狂愛女王', tint: '#ffb3d6', kind: 'fan', hp: 760, dmg: 10, shots: 14, summon: 6, color: '#ff4d8d' } },
   ],
-  center: { id: 'center', name: '最終舞台', level: 75, sky: '#3a2f5a', light: 1, notesNeeded: 5 },
+  center: { id: 'center', name: '最終舞台', level: 75, tier: 6, sky: '#3a2f5a', light: 1, notesNeeded: 5,
+    mobs: { max: 0, mutant: 1, hp: 6, speed: 1.25, press: 0.3, dmg: 6, xp: 60 },
+    boss: { name: '邪惡公司老闆', tint: '#ffffff', kind: 'press', hp: 1600, dmg: 12, shots: 18, summon: 4, color: '#7dff6a', final: true } },
   // 地區之間的小路
   wild: { sky: '#9cc6e0', light: 1.3 },
+
+  // 記者意念：飄在空中，保持距離射閃光彈；變異記者一次射三發綠色藥水彈
+  press: {
+    size: 2.4, radius: 0.5, hp: 2, speed: 2.2, hover: 2.2,
+    keepDist: [7, 11], fireEvery: 2.2, shotSpeed: 9, spread: 0.32,
+    mutant: { size: 2.8, hp: 4, speed: 2.8, glow: '#7dff6a', tint: '#b6ff9a' },
+  },
+
+  // 變異粉絲的撲擊
+  lunge: { range: [3, 7], warn: 0.45, time: 0.35, speed: 13, cooldown: 2.6 },
+
+  // 敵人的子彈：飛在腰的高度，跳起來或後仰閃避可以躲掉
+  enemyShot: { height: 1.2, hitRadius: 0.75, jumpClear: 1.1, life: 3, size: 0.8 },
+
+  boss: {
+    size: 4.6, radius: 1.3,
+    wake: 18, leash: 34, arena: 24,
+    speed: 3.2, chargeSpeed: 15, chargeWarn: 0.8, chargeTime: 0.6,
+    touch: 2.4, pushPlayer: 3,
+    restBetween: [1.2, 2],
+    drinkAt: 0.5, // 最終魔王血量剩一半時喝藥水
+    drinkBoost: { speed: 1.25, scale: 1.2, fire: 0.7 },
+  },
+  bigNote: { size: 2.2, radius: 1.6 },
+
+  // 節奏值：擊倒敵人、完美閃避會累積，滿了可以放全場安可
+  rhythm: { perKill: 4, perBossHit: 0.5, perfectDodge: 15, max: 100 },
+  encore: { radius: 20, bossDamage: 0.12 }, // 頭目扣最大血量的比例
+
+  // 等級與經驗值
+  level: {
+    max: 100,
+    xpBase: 8, xpPerLevel: 4, // 升到下一級要 xpBase + 等級 × xpPerLevel
+    mutantXp: 2, // 變異敵人經驗值倍數
+    pressXp: 1.3,
+    bossXp: 25, // 頭目經驗值 = 該區擊倒經驗值 × bossXp
+    // 每升一級的成長
+    hpPer: 1, // 最大生命 +1
+    dmgPer: 0.04, // 傷害 +4%
+    speedPer: 0.003, // 移動速度 +0.3%
+    ratePer: 0.008, // 射速 +0.8%
+    healOnLevel: 0.3, // 升級時回復最大生命的 30%
+  },
+
+  // 小音符：散落在各地區，撿到得經驗值，過一陣子重新出現
+  smallNote: { perRegion: 40, radius: 1, size: 0.75, xp: 0.5, respawn: 90 }, // xp：該區擊倒經驗值的倍數
+
+  save: { key: 'moonstep3.progress', introKey: 'moonstep3.intro', every: 8 },
 
   minimap: { size: 132, sizeSmall: 104, fanRange: 30 },
   arrow: { showBeyond: 14, ammoBelow: 6 }, // 子彈少於這個數、最近的發光物體又在畫面外，就顯示指向箭頭

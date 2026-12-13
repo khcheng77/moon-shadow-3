@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { groundTexture } from '../utils/textures.js';
 import { Collision } from '../systems/Collision.js';
 import { BUILDERS } from './regionBuilders.js';
+import { bossHome } from '../systems/Bosses.js';
 
 const deg = Math.PI / 180;
 
@@ -62,7 +63,7 @@ export class World {
 
   spawnPoint() {
     const c = this.centers[config.world.spawnRegion];
-    return { x: c.x, z: c.z + 22 };
+    return { x: c.x, z: c.z - 20 }; // 地區中心靠中央那一側（頭目在外側，離得遠）
   }
 
   /** 在地區裡隨機找一個位置（margin 是離邊界的距離） */
@@ -77,6 +78,11 @@ export class World {
     const sp = this.spawnPoint();
     if (Math.hypot(x - sp.x, z - sp.z) < 10 + rad) return true;
     if (Math.hypot(x, z) < config.world.centerBarrier + 6 + rad) return true;
+    // 頭目競技場中間留空
+    for (const r of config.regions) {
+      const h = bossHome(r, this);
+      if (Math.hypot(x - h.x, z - h.z) < 12 + rad) return true;
+    }
     for (const r of config.regions) {
       const c = this.centers[r.id];
       const len = Math.hypot(c.x, c.z);
@@ -179,16 +185,45 @@ export class World {
     ring.position.y = 0.3;
     this.scene.add(ring);
     this.dome = dome;
+    this.domeRing = ring;
     this.domeCollider = this.col.add(0, 0, W.centerBarrier);
     // 結界裡面的魔王塔（暫代）
     const tower = new THREE.Mesh(new THREE.CylinderGeometry(3, 6, 14, 6), new THREE.MeshLambertMaterial({ color: '#1a1428', flatShading: true }));
     tower.position.y = 7;
     tower.castShadow = true;
     this.scene.add(tower);
+    this.tower = tower;
     this.anim.push((t) => {
       dome.material.opacity = 0.22 + Math.sin(t * 2) * 0.08;
       this.pillars.forEach((p, i) => (p.gem.rotation.y = t + i));
     });
+  }
+
+  /** 第 i 根柱子點亮（拿到該區的大音符） */
+  lightPillar(regionId) {
+    const i = config.regions.findIndex((r) => r.id === regionId);
+    const p = this.pillars[i];
+    if (!p || p.lit) return;
+    p.lit = true;
+    p.gem.material.color.set(config.regions[i].boss.color);
+  }
+
+  /** 集滿大音符：結界消失，魔王塔沉下去 */
+  openBarrier() {
+    this.barrierOpen = true;
+    this.dome.visible = false;
+    this.domeRing.visible = false;
+    this.tower.visible = false;
+    this.domeCollider.r = 0;
+  }
+
+  /** 倒下後回到該地區靠中央那一側的石板路上 */
+  respawnPoint(regionId) {
+    const r = config.regions.find((q) => q.id === regionId);
+    if (!r) return this.spawnPoint();
+    if (regionId === config.world.spawnRegion) return this.spawnPoint();
+    const a = r.angle * deg, d = config.world.regionDist - 24;
+    return { x: Math.sin(a) * d, z: Math.cos(a) * d };
   }
 
   /** 外圍矮樹叢：沿每個地區邊緣種，但不擋住地區之間互通的地方 */

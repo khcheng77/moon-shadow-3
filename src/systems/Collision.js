@@ -36,6 +36,7 @@ export class Collision {
         const list = this.grid.get(this.key(ix + dx, iz + dz));
         if (!list) continue;
         for (const c of list) {
+          if (c.r <= 0) continue; // 停用的障礙物（例如打開的結界）
           const ddx = x - c.x, ddz = z - c.z, m = c.r + r;
           if (ddx * ddx + ddz * ddz < m * m) return c;
         }
