@@ -1,0 +1,64 @@
+:root { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #070b18; color: #eef3ff;
+  font: 15px/1.5 "Noto Sans TC", system-ui, sans-serif;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+canvas { display: block; }
+button { font: inherit; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 18px; }
+
+/* HUD */
+.hud { position: fixed; inset: 0; pointer-events: none; display: none; text-shadow: 0 1px 4px #000; }
+.hud.on { display: block; }
+.hud .hp { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 12px; display: flex; align-items: center; gap: 8px; }
+.hud .hp b { color: #bff6ff; }
+.hud .bar { width: min(36vw, 200px); height: 12px; border-radius: 6px; background: #0008; border: 1px solid #fff5; overflow: hidden; }
+.hud .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff5d7a, #ffb36b); transition: width .2s; }
+.hud .hpn { font-size: 13px; opacity: .85; font-variant-numeric: tabular-nums; }
+.hud .right { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 10px; display: flex; align-items: center; gap: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hud .ammo { color: #ffe27a; }
+.hbtn { pointer-events: auto; width: 38px; height: 38px; border-radius: 50%; border: 1px solid #fff6; background: #0006; color: #fff; }
+.hbtn.dim { opacity: .4; }
+.hud .region { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .6s; }
+.hud .region.on { opacity: 1; }
+.hud .rn { font-size: clamp(26px, 6vw, 40px); font-weight: 900; letter-spacing: .1em; color: #fff; }
+.hud .rl { font-size: 15px; color: #ffe27a; }
+.hud .msg { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font-size: 20px; font-weight: 900; color: #ffe27a; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+.hud .msg.on { opacity: 1; }
+
+/* 手機控制 */
+.touchpad { display: none; }
+.touchpad.on { display: block; }
+.joy { position: fixed; left: max(20px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); width: 140px; height: 140px; border-radius: 50%; background: #ffffff14; border: 2px solid #ffffff33; }
+.joy i { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; background: #bff6ff88; }
+.tbtn { position: fixed; width: 66px; height: 66px; border-radius: 50%; border: 2px solid #ffffff55; background: #ffffff1c; color: #fff; font-size: 19px; font-weight: 900; }
+.tbtn.dim { opacity: .35; }
+.t-jump { right: 22px; bottom: 26px; }
+.t-note { right: 100px; bottom: 40px; width: 74px; height: 74px; font-size: 26px; }
+.t-gun { right: 34px; bottom: 106px; color: #ffe27a; }
+.t-dash { right: 24px; bottom: 186px; }
+.t-dodge { right: 112px; bottom: 126px; }
+
+/* 面板 */
+.menus { position: fixed; inset: 0; display: none; place-items: center; background: #050816cc; backdrop-filter: blur(3px); }
+.menus.on { display: grid; }
+.panel { display: none; width: min(92vw, 520px); padding: 26px 24px; text-align: center; border-radius: 18px; background: #111a33; border: 1px solid #ffffff26; box-shadow: 0 10px 40px #0008; }
+.panel.on { display: block; }
+.panel h1 { margin: 0; font-size: clamp(32px, 8vw, 48px); line-height: 1.1; color: #bff6ff; text-shadow: 0 0 18px #3ff0ff88; }
+.panel h2 { margin: 0 0 10px; font-size: 26px; color: #bff6ff; }
+.panel .sub { margin: 4px 0 14px; color: #ffe27a; font-weight: 700; letter-spacing: .2em; }
+.panel button { display: block; width: 100%; margin: 10px 0; padding: 10px; border-radius: 12px; border: 1px solid #ffffff44; background: #ffffff12; color: #fff; }
+.panel button.big { padding: 14px; font-size: 20px; font-weight: 900; background: linear-gradient(135deg, #2bc4d8, #7b5cff); border: 0; }
+.panel .keys { font-size: 13px; opacity: .75; }
+
+/* 直式窄螢幕：右上角的數字移到生命條下面 */
+@media (max-width: 520px) {
+  .hud .bar { width: 44vw; }
+  .hud .right { top: 8px; }
+  .hud .right .kills, .hud .right .ammo { position: fixed; left: max(14px, env(safe-area-inset-left)); top: 36px; font-size: 14px; }
+  .hud .right .ammo { left: 92px; }
+}
