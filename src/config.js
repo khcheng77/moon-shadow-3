@@ -120,7 +120,7 @@ export const config = {
   ],
   center: { id: 'center', name: '最終舞台', level: 75, tier: 6, sky: '#3a2f5a', light: 1, notesNeeded: 5,
     mobs: { max: 0, mutant: 1, hp: 6, speed: 1.25, press: 0.3, dmg: 6, xp: 60 },
-    boss: { name: '邪惡公司老闆', tint: '#ffffff', kind: 'press', hp: 1600, dmg: 12, shots: 18, volley: 5, color: '#7dff6a', final: true } },
+    boss: { name: '邪惡公司老闆', tint: '#ffffff', kind: 'press', hp: 1000, dmg: 8, shots: 16, volley: 5, color: '#7dff6a', final: true } },
   // 地區之間的小路
   wild: { sky: '#9cc6e0', light: 1.3 },
 
@@ -145,7 +145,9 @@ export const config = {
     touch: 2.4, pushPlayer: 3,
     restBetween: [1.2, 2],
     drinkAt: 0.5, // 最終魔王血量剩一半時喝藥水
-    drinkBoost: { speed: 1.25, scale: 1.2, fire: 0.7 },
+    drinkBoost: { speed: 1.2, scale: 1.2, fire: 0.85 }, // fire：招式間隔倍率（越小越密）
+    // 衝撞完會頭暈一下，這段時間受到的傷害加倍，是反擊的好時機
+    dizzy: 1.6, dizzyMul: 1.6,
   },
   bigNote: { size: 2.2, radius: 1.6 },
 

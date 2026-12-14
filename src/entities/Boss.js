@@ -95,6 +95,13 @@ export class Boss {
       case 'charge':
         this.act = 0.1;
         this.move(this.cx, this.cz, B.chargeSpeed * this.speedMul, dt);
+        if (this.t <= 0) {
+          this.state = 'dizzy';
+          this.t = B.dizzy;
+          g.hud.pop(this.x, this.z, '破綻！', '#ffd166', this.size + 0.5);
+        }
+        break;
+      case 'dizzy': // 頭暈：站著不動，受到的傷害加倍
         if (this.t <= 0) this.rest();
         break;
       case 'drink':
@@ -117,7 +124,7 @@ export class Boss {
     }
 
     // 碰到玩家
-    if (d < B.touch * (this.size / B.size) && p.y < 2 && !p.dead) {
+    if (d < B.touch * (this.size / B.size) && p.y < 2 && !p.dead && this.state !== 'dizzy') {
       if (p.dodgeT > 0) g.onPerfectDodge(this.x, this.z);
       else if (p.damage(this.def.dmg)) {
         p.x = this.x + (dx / d) * B.pushPlayer * (this.size / B.size);
@@ -231,8 +238,17 @@ export class Boss {
       if (this.state === 'sleep') this.wake();
       if (!this.alive) return;
     }
+    if (this.state === 'dizzy') n *= config.boss.dizzyMul;
     this.hp -= n;
     this.stun = 0.12;
+    // 傷害數字：累積一小段時間再跳一次，避免太多
+    this.dmgAcc = (this.dmgAcc || 0) + n;
+    const now = performance.now();
+    if (!this.dmgAt || now - this.dmgAt > 250) {
+      this.dmgAt = now;
+      this.game.hud.pop(this.x + (Math.random() - 0.5) * 2, this.z, `-${Math.round(this.dmgAcc)}`, this.state === 'dizzy' ? '#ffd166' : '#ffffff', this.size * 0.8);
+      this.dmgAcc = 0;
+    }
     this.game.audio.hit();
     this.game.onBossHit(this);
     if (this.final && !this.mutated && this.state !== 'drink' && this.hp <= this.hpMax * config.boss.drinkAt) {
@@ -255,6 +271,7 @@ export class Boss {
     let f = Math.floor(time * 3) % 2 ? M.act : M.idle;
     if (this.dying) f = M.down;
     else if (this.stun > 0) f = M.hurt;
+    else if (this.state === 'dizzy') f = M.hurt;
     else if (this.act > 0 || this.state === 'warn') f = M.act;
     s.frame(f);
     if (this.dying) s.mat.opacity = Math.max(0, this.dying / 1.5);
@@ -262,6 +279,8 @@ export class Boss {
     s.root.position.set(this.x, 0, this.z);
     const hover = this.def.kind === 'press' ? 0.8 + Math.sin(time * 2) * 0.3 : Math.abs(Math.sin(time * 4)) * 0.15;
     s.mesh.position.y = this.dying ? 0 : hover;
+    // 頭暈時左右搖晃
+    s.mesh.position.x = this.state === 'dizzy' ? Math.sin(time * 18) * 0.15 : 0;
     s.setShadow(hover);
     s.mesh.visible = !(this.stun > 0 && Math.floor(time * 30) % 2);
     s.faceCamera(camQ);
