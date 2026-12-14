@@ -104,23 +104,23 @@ export const config = {
   regions: [
     { id: 'grass', name: '大草原地區', angle: 0, level: 1, tier: 1, ground: '#7fb35a', accent: '#a9d67a', sky: '#8fc4ec', light: 1.4,
       mobs: { max: 8, mutant: 0.2, hp: 1, speed: 1, press: 0.15, dmg: 1, xp: 6 }, pickups: 10,
-      boss: { name: '草原執念', tint: '#c8ffb8', kind: 'fan', hp: 60, dmg: 2, shots: 8, summon: 2, color: '#9cff6a' } },
+      boss: { name: '草原執念', tint: '#c8ffb8', kind: 'fan', hp: 60, dmg: 2, shots: 8, volley: 5, color: '#9cff6a' } },
     { id: 'lean', name: '45 度地區', angle: 72, level: 15, tier: 2, ground: '#c9b27a', accent: '#e2cf98', sky: '#e9c48a', light: 1.35,
       mobs: { max: 9, mutant: 0.3, hp: 1.6, speed: 1.05, press: 0.25, dmg: 2, xp: 14 }, pickups: 10,
-      boss: { name: '斜影怪', tint: '#ffe0a0', kind: 'press', hp: 170, dmg: 4, shots: 8, diagonal: true, summon: 3, color: '#ffcf6e' } },
+      boss: { name: '斜影怪', tint: '#ffe0a0', kind: 'press', hp: 170, dmg: 4, shots: 8, diagonal: true, volley: 5, color: '#ffcf6e' } },
     { id: 'silver', name: '斃勒地區', angle: 144, level: 30, tier: 3, ground: '#b9c2cf', accent: '#e6ebf2', sky: '#d4dcea', light: 1.5,
       mobs: { max: 9, mutant: 0.3, hp: 2.4, speed: 1.1, press: 0.3, dmg: 3, xp: 24 }, pickups: 28,
-      boss: { name: '銀色手套魔', tint: '#e6ecff', kind: 'press', hp: 320, dmg: 6, shots: 16, summon: 3, color: '#ffffff' } },
+      boss: { name: '銀色手套魔', tint: '#e6ecff', kind: 'press', hp: 320, dmg: 6, shots: 16, volley: 5, color: '#ffffff' } },
     { id: 'horror', name: '恐怖森林', angle: 216, level: 45, tier: 4, ground: '#3b3346', accent: '#57486a', sky: '#241a33', light: 0.7,
       mobs: { max: 10, mutant: 0.45, hp: 3.4, speed: 1.15, press: 0.3, dmg: 4, xp: 34 }, pickups: 10,
-      boss: { name: '驚悚夜魔', tint: '#c8a0ff', kind: 'fan', hp: 520, dmg: 8, shots: 12, summon: 5, color: '#b6ff7a' } },
+      boss: { name: '驚悚夜魔', tint: '#c8a0ff', kind: 'fan', hp: 520, dmg: 8, shots: 12, volley: 5, color: '#b6ff7a' } },
     { id: 'ballad', name: '抒情地區', angle: 288, level: 60, tier: 5, ground: '#f2b8cf', accent: '#ffd6e6', sky: '#ffc6dc', light: 1.45,
       mobs: { max: 15, mutant: 0.5, hp: 4.6, speed: 1.2, press: 0.25, dmg: 5, xp: 46 }, pickups: 12,
-      boss: { name: '狂愛女王', tint: '#ffb3d6', kind: 'fan', hp: 760, dmg: 10, shots: 14, summon: 6, color: '#ff4d8d' } },
+      boss: { name: '狂愛女王', tint: '#ffb3d6', kind: 'fan', hp: 760, dmg: 10, shots: 14, volley: 5, color: '#ff4d8d' } },
   ],
   center: { id: 'center', name: '最終舞台', level: 75, tier: 6, sky: '#3a2f5a', light: 1, notesNeeded: 5,
     mobs: { max: 0, mutant: 1, hp: 6, speed: 1.25, press: 0.3, dmg: 6, xp: 60 },
-    boss: { name: '邪惡公司老闆', tint: '#ffffff', kind: 'press', hp: 1600, dmg: 12, shots: 18, summon: 4, color: '#7dff6a', final: true } },
+    boss: { name: '邪惡公司老闆', tint: '#ffffff', kind: 'press', hp: 1600, dmg: 12, shots: 18, volley: 5, color: '#7dff6a', final: true } },
   // 地區之間的小路
   wild: { sky: '#9cc6e0', light: 1.3 },
 
@@ -139,6 +139,7 @@ export const config = {
 
   boss: {
     size: 4.6, radius: 1.3,
+    keepOut: 4, // 頭目圈外再多這麼多公尺，一般敵人都進不來、也不會在這裡生出來
     wake: 18, leash: 34, arena: 24,
     speed: 3.2, chargeSpeed: 15, chargeWarn: 0.8, chargeTime: 0.6,
     touch: 2.4, pushPlayer: 3,
@@ -147,6 +148,18 @@ export const config = {
     drinkBoost: { speed: 1.25, scale: 1.2, fire: 0.7 },
   },
   bigNote: { size: 2.2, radius: 1.6 },
+
+  // 超級麥克風：隨機出現的清場武器，撿到可以存起來，按下去畫面上的敵人全倒
+  superMic: {
+    dropChance: 0.03, // 擊倒敵人時掉落的機率
+    every: [70, 140], // 另外每隔這麼多秒，在玩家附近隨機冒出一支
+    dist: [8, 14],
+    life: 40, // 放在地上多久沒撿會消失
+    max: 3, // 最多存幾支
+    radius: 34, // 清場範圍（整個畫面）
+    bossDamage: 0.2, // 頭目扣最大血量的比例
+    size: 1.7,
+  },
 
   // 節奏值：擊倒敵人、完美閃避會累積，滿了可以放全場安可
   rhythm: { perKill: 4, perBossHit: 0.5, perfectDodge: 15, max: 100 },
@@ -165,6 +178,18 @@ export const config = {
     speedPer: 0.003, // 移動速度 +0.3%
     ratePer: 0.008, // 射速 +0.8%
     healOnLevel: 0.3, // 升級時回復最大生命的 30%
+    // 攻擊範圍隨等級擴大
+    rangePer: 0.012, // 射程（子彈飛行時間）每級 +1.2%，Lv100 約 2.2 倍
+    sizePer: 0.01, // 子彈大小與命中範圍每級 +1%，Lv100 約 2 倍
+    // 音符一次射出的數量（扇形散開）
+    spread: [
+      { lv: 1, n: 1 },
+      { lv: 20, n: 3 },
+      { lv: 45, n: 5 },
+      { lv: 70, n: 7 },
+    ],
+    spreadAngle: 0.18, // 每發之間的角度（弧度）
+    spreadDamage: 0.35, // 多發時，每多一發總傷害只多 35%（全部打在同一隻身上不會變成好幾倍）
   },
 
   // 小音符：散落在各地區，撿到得經驗值，過一陣子重新出現

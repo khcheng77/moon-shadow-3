@@ -75,6 +75,18 @@ export class Bosses {
     this.notes.push({ regionId, x, z, m, beam, t: 0 });
   }
 
+  /** (x,z) 在哪個頭目的禁區裡（頭目圈＋keepOut），沒有就回傳 null。只算還沒打倒的頭目 */
+  zoneAt(x, z, extra = 0) {
+    const B = config.boss;
+    for (const b of this.list) {
+      if (!b.alive) continue;
+      const r = B.arena + B.keepOut + extra;
+      const dx = x - b.home.x, dz = z - b.home.z;
+      if (dx * dx + dz * dz < r * r) return b;
+    }
+    return null;
+  }
+
   fighting() {
     return this.list.some((b) => b.fighting);
   }

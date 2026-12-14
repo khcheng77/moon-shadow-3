@@ -88,6 +88,14 @@ export class Minimap {
       const [x, y] = this.toMap(n.x, n.z);
       g.fillText('♫', x, y);
     }
+    // 超級麥克風（彩虹點）
+    for (const o of game.superMic.list) {
+      const [x, y] = this.toMap(o.x, o.z);
+      g.fillStyle = `hsl(${(game.time * 200) % 360},100%,65%)`;
+      g.beginPath();
+      g.arc(x, y, 3, 0, 7);
+      g.fill();
+    }
     // 附近的敵人
     for (const e of game.spawner.list) {
       if (!e.alive || Math.hypot(e.x - p.x, e.z - p.z) > config.minimap.fanRange) continue;

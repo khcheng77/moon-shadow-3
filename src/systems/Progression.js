@@ -27,11 +27,16 @@ export class Progression {
   /** 目前等級的能力值 */
   stats() {
     const L = config.level, P = config.player, n = this.level - 1;
+    let spread = 1;
+    for (const s of L.spread) if (this.level >= s.lv) spread = s.n;
     return {
       hpMax: P.hp + n * L.hpPer,
       dmg: 1 + n * L.dmgPer,
       speed: 1 + n * L.speedPer,
       rate: 1 + n * L.ratePer,
+      range: 1 + n * L.rangePer,
+      size: 1 + n * L.sizePer,
+      spread,
     };
   }
 
@@ -63,7 +68,7 @@ export class Progression {
       level: this.level, xp: this.xp,
       notes: this.notes, bosses: this.bosses, kills: this.kills,
       playTime: Math.round(this.playTime), seen: this.seen, finalDone: this.finalDone,
-      hp: p.hp, ammo: p.ammo, gotGun: p.gotGun,
+      hp: p.hp, ammo: p.ammo, gotGun: p.gotGun, mics: p.mics,
       x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10,
     };
     try {

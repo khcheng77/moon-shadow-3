@@ -11,6 +11,7 @@ const KEYMAP = {
   KeyK: 'dash',
   KeyL: 'dodge',
   KeyU: 'ult',
+  KeyO: 'mic',
 };
 
 export const BUTTONS = [
@@ -20,6 +21,7 @@ export const BUTTONS = [
   { id: 'dash', label: '衝' },
   { id: 'dodge', label: '閃' },
   { id: 'ult', label: '安可' },
+  { id: 'mic', label: '麥克風' },
 ];
 
 export class Input {
@@ -137,6 +139,15 @@ export class Input {
 
   setUltReady(on) {
     this.pad.querySelector('.t-ult')?.classList.toggle('ready', on);
+  }
+
+  /** 超級麥克風按鈕：有存就顯示，並標出支數 */
+  setMics(n) {
+    const b = this.pad.querySelector('.t-mic');
+    if (!b || b.dataset.n === String(n)) return;
+    b.dataset.n = n;
+    b.classList.toggle('ready', n > 0);
+    b.textContent = n > 1 ? `麥克風×${n}` : '麥克風';
   }
 
   show(on) {

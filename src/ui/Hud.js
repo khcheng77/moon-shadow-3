@@ -12,7 +12,7 @@ export class Hud {
         <div class="row"><span class="tag">EXP</span><div class="bar xp"><i></i></div></div>
         <div class="row"><span class="tag">節奏</span><div class="bar rh"><i></i></div><span class="stars"></span></div>
       </div>
-      <div class="right"><span class="kills">擊退 0</span><span class="ammo"></span>
+      <div class="right"><span class="kills">擊退 0</span><span class="ammo"></span><span class="mics"></span>
         <button class="hbtn b-mute" aria-label="靜音">♪</button><button class="hbtn b-pause" aria-label="暫停">❚❚</button></div>
       <div class="boss"><div class="bn"></div><div class="bar"><i></i></div></div>
       <div class="region"><div class="rn"></div><div class="rl"></div></div>
@@ -42,6 +42,7 @@ export class Hud {
     this.q('.stars').textContent = config.regions.map((r) => (prog.notes.includes(r.id) ? '♫' : '·')).join('');
     this.q('.kills').textContent = `擊退 ${prog.kills}`;
     this.q('.ammo').textContent = p.gotGun ? `子彈 ${p.ammo}` : '';
+    this.q('.mics').textContent = p.mics ? `🎤×${p.mics}` : '';
     const b = g.bosses.active();
     this.q('.boss').classList.toggle('on', !!b);
     if (b) {

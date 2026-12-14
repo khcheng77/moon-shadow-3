@@ -5,7 +5,7 @@ import { Billboard } from './Billboard.js';
 const M = config.mobFrame;
 
 // 頭目：每區一隻，守在地區外側的競技場。最終魔王（老闆）在中央，血量剩一半會喝變異藥水。
-// 招式輪流出：衝撞（地上先出紅圈）、一圈彈幕、叫手下、追擊。
+// 招式輪流出：衝撞（地上先出紅圈）、一圈彈幕、瞄準連射、追擊。頭目戰是一對一，不叫手下。
 export class Boss {
   constructor(game, def, home, tex, regionId) {
     const B = config.boss;
@@ -109,7 +109,8 @@ export class Boss {
           this.sprite.mesh.scale.set(this.size, this.size, 1);
           this.sprite.mat.color.set('#b6ff9a');
           g.onBossDrank(this);
-          this.summon(this.def.summon + 2, true);
+          this.fireRing();
+          this.fireVolley(4);
           this.rest();
         }
         break;
@@ -171,7 +172,7 @@ export class Boss {
 
   nextMove() {
     const B = config.boss;
-    const seq = ['warn', 'ring', 'chase', 'warn', 'summon', 'ring'];
+    const seq = ['warn', 'ring', 'chase', 'warn', 'volley', 'ring'];
     const m = seq[this.step++ % seq.length];
     if (m === 'warn') {
       this.state = 'warn';
@@ -183,7 +184,7 @@ export class Boss {
       this.fireRing();
       this.rest();
     } else {
-      this.summon(this.def.summon, this.mutated || this.final);
+      this.fireVolley(this.mutated ? 4 : 3);
       this.rest();
     }
   }
@@ -206,17 +207,22 @@ export class Boss {
     g.audio.flash();
   }
 
-  summon(n, mutant) {
-    const g = this.game;
-    const mobs = (this.final ? config.center : config.regions.find((r) => r.id === this.regionId)).mobs;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const x = this.x + Math.cos(a) * 4, z = this.z + Math.sin(a) * 4;
-      if (!g.world.col.free(x, z, 0.6)) continue;
-      const e = g.spawner.spawn(x, z, mutant || Math.random() < mobs.mutant, mobs, Math.random() < mobs.press);
-      e.summoned = true;
-      g.fx.burst(x, 1, z, '#c8a0ff', 8);
-    }
+  /** 瞄準連射：朝玩家射扇形彈，連續幾波（每波重新瞄準） */
+  fireVolley(waves) {
+    const g = this.game, def = this.def;
+    const col = this.mutated ? '#7dff6a' : def.color;
+    const n = def.volley + (this.mutated ? 2 : 0);
+    for (let w = 0; w < waves; w++)
+      setTimeout(() => {
+        if (!this.alive || this.state === 'sleep') return;
+        const p = g.player;
+        const base = Math.atan2(p.z - this.z, p.x - this.x);
+        for (let i = 0; i < n; i++) {
+          const a = base + (i - (n - 1) / 2) * 0.16;
+          g.enemyShots.fire(this.x, this.z, Math.cos(a), Math.sin(a), config.press.shotSpeed * 1.1, def.dmg, col);
+        }
+        g.audio.flash();
+      }, w * 380);
     this.act = 0.5;
   }
 

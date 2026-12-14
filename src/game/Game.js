@@ -14,6 +14,7 @@ import { Pickups } from '../systems/Pickups.js';
 import { Spawner } from '../systems/Spawner.js';
 import { Bosses } from '../systems/Bosses.js';
 import { SmallNotes } from '../systems/SmallNotes.js';
+import { SuperMic } from '../systems/SuperMic.js';
 import { Progression } from '../systems/Progression.js';
 import { Effects } from '../systems/Effects.js';
 import { Guide } from '../systems/Guide.js';
@@ -88,6 +89,7 @@ export class Game {
     this.spawner = new Spawner(this, { fan: textures.fan, press: textures.press });
     this.bosses = new Bosses(this, { fan: textures.fan, press: textures.press });
     this.smallNotes = new SmallNotes(this);
+    this.superMic = new SuperMic(this);
     this.region = null;
     this.minimap = new Minimap(root, this.world);
     this.guide = new Guide(scene);
@@ -107,7 +109,7 @@ export class Game {
   }
 
   get keys() {
-    return this.input.touch ? { gun: '按「槍」', ult: '按「安可」' } : { gun: '按 I ', ult: '按 U ' };
+    return this.input.touch ? { gun: '按「槍」', ult: '按「安可」', mic: '按「麥克風」' } : { gun: '按 I ', ult: '按 U ', mic: '按 O ' };
   }
 
   /* ---------- 流程 ---------- */
@@ -181,6 +183,7 @@ export class Game {
     this.prog.reset();
     this.resetWorld();
     const sp = this.world.spawnPoint();
+    this.player.mics = 0;
     this.player.reset(sp);
     this.player.hp = this.prog.stats().hpMax;
     this.camera.snap(sp.x, sp.z);
@@ -213,6 +216,7 @@ export class Game {
     p.hp = Math.min(this.prog.stats().hpMax, d.hp || this.prog.stats().hpMax);
     p.ammo = d.ammo || 0;
     p.gotGun = !!d.gotGun;
+    p.mics = d.mics || 0;
     this.camera.snap(sp.x, sp.z);
     this.menus.show(null);
     this.setState('play');
@@ -225,6 +229,7 @@ export class Game {
     this.spawner.clear();
     this.shots.clear();
     this.enemyShots.clear();
+    this.superMic.clear();
     this.bosses.setup(this.prog);
     for (const id of this.prog.notes) this.world.lightPillar(id);
   }
@@ -289,6 +294,25 @@ export class Game {
     this.fx.burst(e.x, 1.2 + (e.lift || 0), e.z, e.mutant ? '#7dff6a' : '#ff8fb1', 14);
     this.addRhythm(config.rhythm.perKill);
     this.prog.gain(e.xp, e.x, e.z);
+    this.superMic.onKill(e);
+  }
+
+  /** 超級麥克風：整個畫面的敵人全倒、敵人子彈消失、頭目扣一大截血 */
+  superBlast() {
+    const p = this.player, C = config.superMic;
+    p.mics--;
+    this.superMic.playWave();
+    this.audio.ult();
+    setTimeout(() => this.audio.bigNote(), 150);
+    this.shake(0.8);
+    this.flash.classList.remove('go', 'rainbow');
+    void this.flash.offsetWidth;
+    this.flash.classList.add('go', 'rainbow');
+    this.enemyShots.clear();
+    const n = this.spawner.blast(p.x, p.z, C.radius);
+    for (const b of this.bosses.list) if (b.alive && Math.hypot(b.x - p.x, b.z - p.z) < C.radius) b.damage(b.hpMax * C.bossDamage);
+    this.hud.pop(p.x, p.z, n ? `超級麥克風！${n} 個全倒` : '超級麥克風！', '#ffd166', 3.6);
+    this.prog.save();
   }
 
   onSmallNote(n) {
@@ -334,7 +358,8 @@ export class Game {
   onLevelUp(lv) {
     this.audio.levelUp();
     this.fx.burst(this.player.x, 1.5, this.player.z, '#bff6ff', 24);
-    this.hud.say(`升級！Lv ${lv}`, 2);
+    const sp = config.level.spread.find((s) => s.lv === lv);
+    this.hud.say(sp ? `升級！Lv ${lv}　音符一次射 ${sp.n} 發！` : `升級！Lv ${lv}　攻擊範圍擴大`, 2.4);
     this.prog.save();
   }
 
@@ -366,8 +391,6 @@ export class Game {
     this.fx.burst(b.x, 2.5, b.z, b.def.color, 40);
     const mobs = (b.final ? config.center : config.regions.find((r) => r.id === b.regionId)).mobs;
     this.prog.gain(mobs.xp * config.level.bossXp, b.x, b.z);
-    // 召喚出來的手下跟著消失
-    for (const e of this.spawner.list) if (e.summoned && e.alive) e.kill();
     this.enemyShots.clear();
     if (b.final) {
       this.prog.finalDone = true;
@@ -488,11 +511,13 @@ export class Game {
     this.shots.update(dt, this.camQ);
     this.enemyShots.update(dt, this.camQ);
     this.pickups.update(dt, this.camQ);
+    this.superMic.update(dt, this.camQ);
     this.smallNotes.update(dt, this.time);
     this.enterRegion();
     this.checkBarrier(dt);
     this.input.setGunReady(p.ammo > 0);
     this.input.setUltReady(p.rhythm >= config.rhythm.max);
+    this.input.setMics(p.mics);
     if ((this.saveT -= dt) <= 0 && !p.dead) {
       this.saveT = config.save.every;
       this.prog.save();
@@ -512,6 +537,7 @@ export class Game {
     this.ally.render(this.time, this.camQ);
     this.spawner.render(this.time, this.camQ);
     this.bosses.render(this.time, this.camQ);
+    this.superMic.render(fdt, p);
     this.world.update(this.time, fdt, this);
     this.guide.update(this);
     this.blendSky(dt);

@@ -2,8 +2,8 @@
 export class Menus {
   constructor(root, touch) {
     const keys = touch
-      ? '左下搖桿移動（推到底跑步）｜♪ 音符｜槍 開槍｜跳｜衝 衝刺｜閃 後仰閃避｜安可（節奏值滿）'
-      : 'WASD／方向鍵 移動（Shift 跑步）｜J 音符｜I 開槍｜Space 跳｜K 衝刺｜L 後仰閃避｜U 全場安可｜P 暫停｜M 靜音';
+      ? '左下搖桿移動（推到底跑步）｜♪ 音符｜槍 開槍｜跳｜衝 衝刺｜閃 後仰閃避｜安可（節奏值滿）｜麥克風（撿到超級麥克風）'
+      : 'WASD／方向鍵 移動（Shift 跑步）｜J 音符｜I 開槍｜Space 跳｜K 衝刺｜L 後仰閃避｜U 全場安可｜O 超級麥克風｜P 暫停｜M 靜音';
     const el = document.createElement('div');
     el.className = 'menus';
     el.innerHTML = `

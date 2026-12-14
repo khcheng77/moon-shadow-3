@@ -78,6 +78,14 @@ export class Enemy {
     return Math.abs(Math.sin(time * 6 + this.phase)) * 0.08;
   }
 
+  /** 不給經驗值，冒一陣煙消失（進頭目圈時清場用） */
+  vanish() {
+    if (!this.alive) return;
+    this.game.fx.burst(this.x, 1 + this.lift, this.z, '#c8c8d8', 8);
+    this.dying = 0.4;
+    this.sprite.mat.transparent = true;
+  }
+
   remove() {
     this.gone = true;
     this.sprite.dispose();

@@ -28,6 +28,7 @@ export class Player {
       face: 1, dirx: 1, dirz: 0,
       hp: config.player.hp,
       rhythm: 0,
+      mics: this.mics || 0, // 超級麥克風（倒下重來也保留）
       inv: 0, hurt: 0, atkPose: 0,
       noteCd: 0, gunCd: 0,
       dashT: 0, dashCd: 0, dodgeT: 0, dodgeCd: 0, afterT: 0,
@@ -116,7 +117,7 @@ export class Player {
     if (input.held('note') && this.noteCd <= 0 && !busy) {
       this.noteCd = P.note.cooldown / st.rate;
       this.atkPose = 0.18;
-      g.shots.fire(this, false, st.dmg);
+      g.shots.fire(this, false, st);
       g.audio.shoot();
     }
     if (input.pressed('gun') && this.gunCd <= 0 && !busy) {
@@ -124,7 +125,7 @@ export class Player {
         this.ammo--;
         this.gunCd = P.gun.cooldown;
         this.atkPose = 0.14;
-        g.shots.fire(this, true, st.dmg);
+        g.shots.fire(this, true, st);
         g.audio.gun();
         g.shake(0.05);
       } else {
@@ -134,6 +135,10 @@ export class Player {
       }
     }
     if (input.pressed('ult') && this.rhythm >= config.rhythm.max && !busy) g.encore();
+    if (input.pressed('mic') && !busy) {
+      if (this.mics > 0) g.superBlast();
+      else g.hud.say('還沒有超級麥克風');
+    }
   }
 
   /** 被敵人碰到：扣血、無敵一段時間 */
