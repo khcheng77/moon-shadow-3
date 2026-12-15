@@ -148,6 +148,8 @@ export const config = {
     drinkBoost: { speed: 1.2, scale: 1.2, fire: 0.85 }, // fire：招式間隔倍率（越小越密）
     // 衝撞完會頭暈一下，這段時間受到的傷害加倍，是反擊的好時機
     dizzy: 1.6, dizzyMul: 1.6,
+    // 打倒後幾秒復活（隨機落在這個範圍）。復活時玩家如果在頭目圈裡，會等玩家離開再出現
+    respawn: [165, 195],
   },
   bigNote: { size: 2.2, radius: 1.6 },
 

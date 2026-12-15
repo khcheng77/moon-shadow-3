@@ -392,16 +392,28 @@ export class Game {
     const mobs = (b.final ? config.center : config.regions.find((r) => r.id === b.regionId)).mobs;
     this.prog.gain(mobs.xp * config.level.bossXp, b.x, b.z);
     this.enemyShots.clear();
-    if (b.final) {
-      this.prog.finalDone = true;
-      this.prog.save();
+    const pr = this.prog;
+    const first = b.final ? !pr.finalDone : !pr.bosses.includes(b.regionId);
+    this.bosses.scheduleRespawn(b.regionId);
+    if (first && b.final) {
+      pr.finalDone = true;
       setTimeout(() => this.talk(STORY.ending, () => this.win()), 1800);
-    } else {
-      this.prog.bosses.push(b.regionId);
+    } else if (first) {
+      pr.bosses.push(b.regionId);
       this.bosses.dropNote(b.regionId, b.x, b.z);
       this.hud.say('大音符掉出來了！快去撿！', 3);
-      this.prog.save();
+    } else {
+      // 復活的頭目再打倒一次：沒有大音符，改掉一支超級麥克風
+      this.superMic.drop(b.x, b.z);
+      this.hud.say(`打倒${b.def.name}！掉出超級麥克風，約 3 分鐘後牠會再復活`, 3);
     }
+    pr.save();
+  }
+
+  onBossRespawn(b) {
+    this.audio.boss();
+    const where = b.final ? '最終舞台' : this.regionName(b.regionId);
+    this.hud.say(`${b.def.name}在${where}復活了！`, 3);
   }
 
   onBigNote(regionId) {

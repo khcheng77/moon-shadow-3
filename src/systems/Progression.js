@@ -16,6 +16,7 @@ export class Progression {
     this.playTime = 0;
     this.seen = {}; // 看過的劇情
     this.finalDone = false;
+    this.respawnAt = {}; // 頭目 id → 遊玩時間到幾秒時復活
   }
 
   /** 升到下一級要多少經驗值 */
@@ -67,7 +68,7 @@ export class Progression {
       v: 1,
       level: this.level, xp: this.xp,
       notes: this.notes, bosses: this.bosses, kills: this.kills,
-      playTime: Math.round(this.playTime), seen: this.seen, finalDone: this.finalDone,
+      playTime: Math.round(this.playTime), seen: this.seen, finalDone: this.finalDone, respawnAt: this.respawnAt,
       hp: p.hp, ammo: p.ammo, gotGun: p.gotGun, mics: p.mics,
       x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10,
     };
@@ -99,6 +100,7 @@ export class Progression {
     Object.assign(this, {
       level: d.level, xp: d.xp, notes: d.notes || [], bosses: d.bosses || [],
       kills: d.kills || 0, playTime: d.playTime || 0, seen: d.seen || {}, finalDone: !!d.finalDone,
+      respawnAt: d.respawnAt || {},
     });
   }
 }

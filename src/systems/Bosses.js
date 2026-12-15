@@ -43,21 +43,62 @@ export class Bosses {
     this.game.scene.add(ring);
   }
 
-  /** 依存檔建立還沒打倒的頭目與還沒撿的大音符 */
+  /** 依存檔建立頭目（沒打倒過的、或復活時間到了的）與還沒撿的大音符 */
   setup(prog) {
     this.clear();
+    this.prog = prog;
     for (const r of config.regions) {
       const h = bossHome(r, this.game.world);
-      if (!prog.bosses.includes(r.id)) this.list.push(new Boss(this.game, r.boss, h, this.tex[r.boss.kind], r.id));
-      else if (!prog.notes.includes(r.id)) this.dropNote(r.id, h.x, h.z);
+      if (!prog.notes.includes(r.id) && prog.bosses.includes(r.id)) this.dropNote(r.id, h.x, h.z);
+      if (!prog.bosses.includes(r.id) || this.due(r.id)) this.spawnBoss(r.id);
     }
-    if (prog.notes.length >= config.center.notesNeeded && !prog.finalDone) this.openCenter();
+    if (prog.notes.length >= config.center.notesNeeded) {
+      this.game.world.openBarrier();
+      if (!prog.finalDone || this.due('center')) this.spawnBoss('center');
+    }
   }
 
   openCenter() {
-    const w = this.game.world;
-    w.openBarrier();
-    if (!this.list.some((b) => b.final)) this.list.push(new Boss(this.game, config.center.boss, { x: 0, z: 0 }, this.tex.press, 'center'));
+    this.game.world.openBarrier();
+    if (!this.list.some((b) => b.final)) this.spawnBoss('center');
+  }
+
+  /** 復活時間到了嗎（沒排復活就是 false） */
+  due(id) {
+    const at = this.prog?.respawnAt[id];
+    return at !== undefined && this.prog.playTime >= at;
+  }
+
+  spawnBoss(id) {
+    if (this.list.some((b) => b.regionId === id && b.alive)) return null;
+    if (this.prog) delete this.prog.respawnAt[id];
+    if (id === 'center') {
+      const b = new Boss(this.game, config.center.boss, { x: 0, z: 0 }, this.tex.press, 'center');
+      this.list.push(b);
+      return b;
+    }
+    const r = config.regions.find((q) => q.id === id);
+    const b = new Boss(this.game, r.boss, bossHome(r, this.game.world), this.tex[r.boss.kind], r.id);
+    this.list.push(b);
+    return b;
+  }
+
+  /** 打倒後排定復活時間 */
+  scheduleRespawn(id) {
+    const [a, b] = config.boss.respawn;
+    this.prog.respawnAt[id] = this.prog.playTime + a + Math.random() * (b - a);
+  }
+
+  /** 檢查有沒有頭目該復活了；玩家還在那個頭目圈裡就先等 */
+  checkRespawn() {
+    const p = this.game.player, B = config.boss;
+    for (const id of Object.keys(this.prog.respawnAt)) {
+      if (!this.due(id)) continue;
+      const home = id === 'center' ? { x: 0, z: 0 } : bossHome(config.regions.find((q) => q.id === id), this.game.world);
+      if (Math.hypot(p.x - home.x, p.z - home.z) < B.arena + B.keepOut + 6) continue;
+      const b = this.spawnBoss(id);
+      if (b) this.game.onBossRespawn(b);
+    }
   }
 
   dropNote(regionId, x, z) {
@@ -98,6 +139,11 @@ export class Bosses {
 
   update(dt, camQ) {
     const g = this.game, p = g.player;
+    this.checkT = (this.checkT || 0) - dt;
+    if (this.checkT <= 0) {
+      this.checkT = 1;
+      this.checkRespawn();
+    }
     for (const b of this.list) b.update(dt);
     this.list = this.list.filter((b) => !b.gone);
     for (const n of this.notes) {
